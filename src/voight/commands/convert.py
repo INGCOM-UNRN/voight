@@ -163,3 +163,25 @@ def gift_to_xml_cmd(
     """Convierte GIFT a Moodle XML: un archivo, stdin ('-') o directorios (recursivamente)."""
     avisar_preprocesamiento(paths or [], recursive)
     _convertir(paths, output, recursive, forzar, dry_run, ".gift", ".xml", gift_to_xml, "GIFT")
+
+
+@convert_app.command(name="gift-to-json")
+def gift_to_json_cmd(
+    path: Optional[Path] = typer.Argument(None, help="Archivo GIFT (sin nada o '-', stdin)."),
+    output: Optional[Path] = typer.Option(None, "-o", "--output", help="Archivo JSON de salida (por defecto, stdout)."),
+):
+    """Parsea un archivo GIFT (o stdin) y emite el contrato JSON canónico de `parse_gift`."""
+    import json
+    from voight.core.gift_model import GIFT_CONTRACT_VERSION
+    from voight.core.parser import parse_gift
+
+    if path is not None and str(path) != "-" and not path.exists():
+        fail(f"No existe: {path}")
+    contenido = _leer_entrada(path)
+    resultado = parse_gift(contenido)
+    payload = json.dumps({"contractVersion": GIFT_CONTRACT_VERSION, **resultado}, ensure_ascii=False)
+    if output is not None:
+        output.write_text(payload, encoding="utf-8")
+        click.echo(f"✓ JSON generado: {output}")
+    else:
+        click.echo(payload)
